@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Connect Scale · FlockWeigh</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/view.js"></script>
+</head>
+<body>
+<div class="app">
+  <main class="main">
+    <div class="content" style="max-width: 640px;">
+      <div class="card">
+        <div class="bt-hero">
+          <div class="bt-icon" id="btIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg></div>
+          <h1 id="btTitle">Connect your scale</h1>
+          <p class="muted" id="btSub">Turn on the weighing scale and keep it close to this device, then tap <b>Scan</b>.</p>
+        </div>
+
+        <div id="connected" class="alert success hidden"></div>
+
+        <div class="row bt-actions" style="justify-content: center; margin: 10px 0 6px;">
+          <button class="btn lg" id="scanBtn">Scan for devices</button>
+          <button class="btn lg outline-danger hidden" id="disconnectBtn">Disconnect</button>
+        </div>
+
+        <ul class="device-list" id="devices"></ul>
+
+        <p class="small muted" style="text-align: center; margin-top: 22px;">
+          Prototype: devices are simulated. <a href="menu.html" id="skipLink">Skip for now →</a>
+        </p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  requireAuth();
+  renderShell('', 'Connect scale');
+
+  const FAKE_DEVICES = [
+    { name: 'WS-200 Poultry Scale', mac: 'A4:C1:38:5F:22:10', rssi: 4 },
+    { name: 'BW-Hanging Scale 50', mac: 'C8:2B:96:0A:7E:41', rssi: 3 },
+    { name: 'Mi Band 7', mac: 'F0:9E:4A:11:03:BC', rssi: 2 }
+  ];
+
+  const scanBtn = document.getElementById('scanBtn');
+  const list = document.getElementById('devices');
+  const icon = document.getElementById('btIcon');
+
+  function refreshConnected() {
+    const bt = Store.get('bt');
+    const box = document.getElementById('connected');
+    document.getElementById('disconnectBtn').classList.toggle('hidden', !bt);
+    if (bt) {
+      box.innerHTML = `Connected to <b>${esc(bt.name)}</b> (${esc(bt.mac)}). <a href="menu.html">Continue →</a>`;
+      box.classList.remove('hidden');
+      document.getElementById('skipLink').textContent = 'Continue →';
+    } else {
+      box.classList.add('hidden');
+      document.getElementById('skipLink').textContent = 'Skip for now →';
+    }
+  }
+
+  scanBtn.addEventListener('click', () => {
+    scanBtn.disabled = true;
+    scanBtn.innerHTML = '<span class="spinner"></span> Scanning…';
+    icon.classList.add('scanning');
+    list.innerHTML = '';
+    setTimeout(() => {
+      icon.classList.remove('scanning');
+      scanBtn.disabled = false;
+      scanBtn.textContent = 'Scan again';
+      renderDevices();
+    }, 1800);
+  });
+
+  function renderDevices() {
+    const current = Store.get('bt');
+    list.innerHTML = FAKE_DEVICES.map((d, i) => `
+      <li class="device">
+        <div class="dev-ic">${ICONS.bt}</div>
+        <div class="grow">
+          <div class="dev-name">${esc(d.name)}</div>
+          <div class="dev-meta">${d.mac}
+            <span class="signal">${[1, 2, 3, 4].map(b => `<i class="${b <= d.rssi ? 'on' : ''}" style="height:${b * 3 + 2}px"></i>`).join('')}</span>
+          </div>
+        </div>
+        ${current && current.mac === d.mac
+          ? '<span class="chip ok"><span class="dot"></span>Connected</span>'
+          : `<button class="btn sm" data-i="${i}">Connect</button>`}
+      </li>`).join('');
+
+    list.querySelectorAll('button[data-i]').forEach(b => b.addEventListener('click', () => connect(FAKE_DEVICES[b.dataset.i], b)));
+  }
+
+  function connect(dev, btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+    setTimeout(() => {
+      Store.set('bt', { name: dev.name, mac: dev.mac, at: new Date().toISOString() });
+      toast('Connected to ' + dev.name, 'success');
+      setTimeout(() => location.href = 'menu.html', 800);
+    }, 1200);
+  }
+
+  document.getElementById('disconnectBtn').addEventListener('click', () => {
+    Store.del('bt');
+    toast('Scale disconnected');
+    setTimeout(() => location.reload(), 500);
+  });
+
+  refreshConnected();
+</script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Login · FlockWeigh</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/view.js"></script>
+</head>
+<body>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="brand">
+        <div class="brand-logo">W</div>
+        <div>
+          <div class="brand-name">FlockWeigh</div>
+          <div class="brand-sub">Poultry weighing system</div>
+        </div>
+      </div>
+
+      <!-- Step 1: choose view -->
+      <div class="card" id="stepView">
+        <h1>Choose your view</h1>
+        <p class="muted">How do you want to use the app on this device?</p>
+
+        <div class="view-grid">
+          <button type="button" class="view-opt" data-view="mobile">
+            <div class="vo-ic" id="icPhone"></div>
+            <b>Mobile view</b>
+            <span>Phone layout with bottom menu and big buttons</span>
+          </button>
+          <button type="button" class="view-opt" data-view="web">
+            <div class="vo-ic" id="icMonitor"></div>
+            <b>Web view</b>
+            <span>Full layout with side menu for laptops &amp; tablets</span>
+          </button>
+        </div>
+
+        <button class="btn block lg" id="continueBtn" disabled style="margin-top: 14px;">Continue</button>
+      </div>
+
+      <!-- Step 2: login -->
+      <div class="card hidden" id="stepLogin">
+        <div class="view-switch">
+          <span class="chip ok" id="viewChip"></span>
+          <a href="#" id="changeView">Change view</a>
+        </div>
+
+        <h1>Welcome back</h1>
+        <p class="muted">Sign in to start weighing your flock.</p>
+
+        <div id="error" class="alert error hidden"></div>
+
+        <form id="loginForm" class="stack" novalidate>
+          <div class="field">
+            <label for="user">Username</label>
+            <input id="user" class="input" autocomplete="username" placeholder="Enter username" required>
+          </div>
+          <div class="field">
+            <label for="pass">Password</label>
+            <input id="pass" type="password" class="input" autocomplete="current-password" placeholder="Enter password" required>
+          </div>
+          <div class="row" style="justify-content: space-between;">
+            <label class="check"><input type="checkbox" id="remember" checked> Remember me</label>
+            <label class="check"><input type="checkbox" id="showPass"> Show password</label>
+          </div>
+          <button class="btn block lg" type="submit">Sign in</button>
+        </form>
+
+        <p class="small muted" style="margin: 18px 0 0; text-align: center;">
+          Demo login: <b>admin</b> / <b>admin</b>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    // Already logged in AND a view is chosen → go straight in.
+    // (If no view is chosen yet we stay here and ask, otherwise the inner
+    //  pages would send us back to this page in an endless loop.)
+    if (Store.get('session') && getViewMode()) location.replace(Store.get('bt') ? 'menu.html' : 'bluetooth.html');
+
+    const $ = id => document.getElementById(id);
+    $('icPhone').innerHTML = ICONS.phone;
+    $('icMonitor').innerHTML = ICONS.monitor;
+
+    /* ---------- Step 1: view choice ---------- */
+    let chosen = getViewMode();
+    const opts = document.querySelectorAll('.view-opt');
+
+    function select(view) {
+      chosen = view;
+      opts.forEach(o => o.classList.toggle('selected', o.dataset.view === view));
+      $('continueBtn').disabled = !view;
+      if (view) setViewMode(view);   // preview the layout straight away
+    }
+    opts.forEach(o => o.addEventListener('click', () => select(o.dataset.view)));
+    // Double-click / double-tap a card to choose and continue in one go
+    opts.forEach(o => o.addEventListener('dblclick', () => { select(o.dataset.view); showLogin(); }));
+    select(chosen);
+
+    $('continueBtn').addEventListener('click', showLogin);
+
+    function showLogin() {
+      if (!chosen) return;
+      $('viewChip').innerHTML = (chosen === 'mobile' ? ICONS.phone : ICONS.monitor) + (chosen === 'mobile' ? ' Mobile view' : ' Web view');
+      $('stepView').classList.add('hidden');
+      $('stepLogin').classList.remove('hidden');
+      $('user').focus();
+    }
+    $('changeView').addEventListener('click', e => {
+      e.preventDefault();
+      $('stepLogin').classList.add('hidden');
+      $('stepView').classList.remove('hidden');
+    });
+
+    /* ---------- Step 2: login ---------- */
+    const err = $('error');
+    $('showPass').addEventListener('change', e => { $('pass').type = e.target.checked ? 'text' : 'password'; });
+
+    $('loginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const user = $('user').value.trim();
+      const pass = $('pass').value;
+      if (!user || !pass) return showError('Please enter username and password.');
+      if (user !== 'admin' || pass !== getSettings().password) return showError('Invalid username or password.');
+      Store.set('session', { user, at: new Date().toISOString() }, !$('remember').checked);
+      location.href = Store.get('bt') ? 'menu.html' : 'bluetooth.html';
+    });
+
+    function showError(msg) { err.textContent = msg; err.classList.remove('hidden'); }
+  </script>
+</body>
+</html>

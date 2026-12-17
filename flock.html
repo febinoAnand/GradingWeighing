@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Flock Details · FlockWeigh</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/view.js"></script>
+</head>
+<body>
+<div class="app">
+  <main class="main">
+    <div class="content" style="max-width: 860px;">
+      <div class="page-head">
+        <div>
+          <h1 id="pageTitle">Flock details</h1>
+          <p class="muted" id="pageSub">Enter the flock information before you start weighing the chicks.</p>
+        </div>
+      </div>
+
+      <div id="resumeBox" class="alert info hidden"></div>
+
+      <form class="card" id="flockForm" novalidate>
+        <div id="error" class="alert error hidden"></div>
+
+        <div class="form-grid">
+          <div class="field full">
+            <label for="farm">Farm name *</label>
+            <input id="farm" class="input" placeholder="e.g. Green Valley Farm – Shed 3" required>
+          </div>
+
+          <div class="field">
+            <label for="breed">Breed *</label>
+            <select id="breed" class="input" required>
+              <option value="">Select breed</option>
+              <option>Cobb 500</option>
+              <option>Ross 308</option>
+              <option>Hubbard</option>
+              <option>Arbor Acres</option>
+              <option>Venco BV-300</option>
+              <option>Hy-Line Brown</option>
+              <option>Lohmann Brown</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="field hidden" id="breedOtherField">
+            <label for="breedOther">Breed name *</label>
+            <input id="breedOther" class="input" placeholder="Type breed name">
+          </div>
+
+          <div class="field">
+            <label for="age">Age *</label>
+            <div class="input-unit"><input id="age" type="number" min="0" step="1" class="input" placeholder="0" required><span>weeks</span></div>
+          </div>
+
+          <div class="field">
+            <label for="housed">Number of birds housed *</label>
+            <div class="input-unit"><input id="housed" type="number" min="1" step="1" class="input" placeholder="0" required><span>birds</span></div>
+          </div>
+
+          <div class="field">
+            <label for="stdWeight">Standard body weight *</label>
+            <div class="input-unit"><input id="stdWeight" type="number" min="1" step="1" class="input" placeholder="0" required><span>g</span></div>
+            <div class="hint">Breed standard for this age (in grams).</div>
+          </div>
+
+          <div class="field">
+            <label for="target">Number of birds to weigh *</label>
+            <div class="input-unit"><input id="target" type="number" min="1" step="1" class="input" placeholder="e.g. 50" required><span>birds</span></div>
+            <div class="hint" id="sampleHint">Usually 1–2% of the flock, minimum 50.</div>
+          </div>
+
+          <div class="field">
+            <label for="datetime">Date &amp; time of weighing *</label>
+            <input id="datetime" type="datetime-local" class="input" required>
+          </div>
+        </div>
+
+        <div class="row" style="justify-content: flex-end; margin-top: 24px;">
+          <a href="menu.html" class="btn secondary" id="cancelBtn">Cancel</a>
+          <button class="btn lg" type="submit"><span id="submitLabel">Start weighing</span> <span id="arr"></span></button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  requireAuth();
+  // ?edit=1 → editing the running session (weights are kept)
+  const editMode = new URLSearchParams(location.search).has('edit') && !!Store.get('flock');
+  renderShell('weighing', editMode ? 'Edit flock' : 'Flock details');
+  document.getElementById('arr').innerHTML = ICONS.arrow;
+
+  const $ = id => document.getElementById(id);
+  if (editMode) {
+    $('pageTitle').textContent = 'Edit flock details';
+    $('pageSub').textContent = 'Correct the details of the current weighing. Recorded weights are kept.';
+    $('submitLabel').textContent = 'Save changes';
+    $('cancelBtn').href = 'weighing.html';
+  }
+  const breed = $('breed');
+  breed.addEventListener('change', () => $('breedOtherField').classList.toggle('hidden', breed.value !== 'Other'));
+
+  // Default date/time = now (local)
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  $('datetime').value = now.toISOString().slice(0, 16);
+
+  // Suggest a sample size from birds housed (2%, min 50)
+  $('housed').addEventListener('input', () => {
+    const n = +$('housed').value;
+    $('sampleHint').textContent = n ? `Suggested: ${Math.min(n, Math.max(50, Math.round(n * 0.02)))} birds (2% of flock, min 50).` : 'Usually 1–2% of the flock, minimum 50.';
+  });
+
+  // Pre-fill from the previous flock (handy when weighing the same shed again)
+  const prev = Store.get('flock');
+  const prevWeights = Store.get('weights', []);
+  if (prev) {
+    $('farm').value = prev.farm;
+    const known = [...breed.options].some(o => o.value === prev.breed);
+    breed.value = known ? prev.breed : 'Other';
+    if (!known) { $('breedOther').value = prev.breed; $('breedOtherField').classList.remove('hidden'); }
+    $('age').value = prev.age; $('housed').value = prev.housed;
+    $('stdWeight').value = prev.stdWeight; $('target').value = prev.target;
+    if (editMode && prev.datetime) {
+      const d = new Date(prev.datetime);
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      $('datetime').value = d.toISOString().slice(0, 16);
+    }
+    if (prevWeights.length && !editMode) {
+      $('resumeBox').innerHTML = `A weighing for <b>${esc(prev.farm)}</b> is in progress (${prevWeights.length} birds). <a href="weighing.html">Continue it →</a> Or edit below to start a new one.`;
+      $('resumeBox').classList.remove('hidden');
+    }
+  }
+
+  $('flockForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const breedName = breed.value === 'Other' ? $('breedOther').value.trim() : breed.value;
+    const data = {
+      farm: $('farm').value.trim(), breed: breedName,
+      age: $('age').value, housed: $('housed').value,
+      stdWeight: $('stdWeight').value, target: $('target').value,
+      datetime: $('datetime').value
+    };
+    const missing = Object.entries(data).filter(([, v]) => v === '' || v === null).map(([k]) => k);
+    if (missing.length) {
+      $('error').textContent = 'Please fill in all required fields.';
+      $('error').classList.remove('hidden');
+      return;
+    }
+    if (+data.target > +data.housed) {
+      $('error').textContent = 'Birds to weigh cannot be more than birds housed.';
+      $('error').classList.remove('hidden');
+      return;
+    }
+    if (editMode) {
+      data.datetime = new Date(data.datetime).toISOString();
+      Store.set('flock', data);            // keep the recorded weights
+      location.href = 'weighing.html';
+      return;
+    }
+    if (prevWeights.length && !confirm('Starting a new weighing will clear the current ' + prevWeights.length + ' recorded weights. Continue?')) return;
+
+    data.datetime = new Date(data.datetime).toISOString();
+    Store.set('flock', data);
+    Store.set('weights', []);
+    location.href = 'weighing.html';
+  });
+</script>
+</body>
+</html>

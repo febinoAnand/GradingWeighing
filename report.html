@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Report · FlockWeigh</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/view.js"></script>
+</head>
+<body>
+<div class="app">
+  <main class="main">
+    <div class="content">
+
+      <div class="print-only" style="margin-bottom: 14px;">
+        <h1>FlockWeigh – Chick Weighing Report</h1>
+        <p class="muted" id="printDate"></p>
+      </div>
+
+      <div class="page-head no-print">
+        <div>
+          <h1>Weighing report</h1>
+          <p class="muted">Flock summary, weight statistics and uniformity.</p>
+        </div>
+        <div class="row">
+          <button class="btn secondary" id="printBtn"><span id="icPrint"></span> Print</button>
+          <button class="btn secondary" id="csvBtn"><span id="icCsv"></span> Export CSV</button>
+          <a class="btn" href="flock.html">New weighing</a>
+        </div>
+      </div>
+
+      <div id="empty" class="card placeholder hidden">
+        <h2>No weighing data yet</h2>
+        <p class="muted">Start a weighing session to see the report here.</p>
+        <a class="btn" href="flock.html">Start weighing</a>
+      </div>
+
+      <div id="report" class="stack">
+        <!-- Flock details -->
+        <section class="card">
+          <div class="card-head"><h2>Flock details</h2></div>
+          <dl class="detail-grid" id="details" style="margin:0"></dl>
+        </section>
+
+        <!-- Statistics -->
+        <section class="card">
+          <div class="card-head"><h2>Weight statistics</h2></div>
+          <div class="tiles" id="tiles"></div>
+        </section>
+
+        <!-- Uniformity -->
+        <section class="card">
+          <div class="card-head">
+            <h2>Uniformity – birds within ±<span id="pctLabel">10</span>%</h2>
+            <div class="seg no-print" id="pctSeg">
+              <button data-p="5">±5%</button>
+              <button data-p="10" class="active">±10%</button>
+              <button data-p="15">±15%</button>
+            </div>
+          </div>
+          <div class="uni-grid" id="uni"></div>
+        </section>
+
+        <!-- Full table -->
+        <section class="card">
+          <div class="card-head">
+            <h2>All birds</h2>
+            <span class="small muted" id="tableNote"></span>
+          </div>
+          <div class="grid-table" id="table"
+               style="--cols: 56px minmax(110px,1fr) 110px 96px 110px 120px 110px 120px;"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/app.js"></script>
+<script src="js/report.js"></script>
+</body>
+</html>

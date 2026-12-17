@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Home · FlockWeigh</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/view.js"></script>
+</head>
+<body>
+<div class="app">
+  <main class="main">
+    <div class="content">
+      <div class="page-head">
+        <div>
+          <h1 id="greet">Good day</h1>
+          <p class="muted">Choose what you want to do today.</p>
+        </div>
+      </div>
+
+      <div class="menu-grid">
+        <a class="menu-card weigh" href="flock.html">
+          <span class="chip ok mc-tag">Chicks</span>
+          <div class="mc-icon" id="icWeigh"></div>
+          <h2>Weighing</h2>
+          <p class="muted">Weigh chicks one by one using the Bluetooth scale. Get the average weight, CV% and flock uniformity.</p>
+          <span class="mc-go">Start weighing <span id="arrow1"></span></span>
+        </a>
+
+        <a class="menu-card grade" href="grading.html">
+          <span class="chip warn mc-tag">Chickens</span>
+          <div class="mc-icon" id="icGrade"></div>
+          <h2>Grading</h2>
+          <p class="muted">Sort grown chickens into weight grades for selection, culling or sale.</p>
+          <span class="mc-go">Open grading <span id="arrow2"></span></span>
+        </a>
+      </div>
+
+      <div class="card" style="margin-top: 20px;" id="lastCard">
+        <div class="card-head">
+          <h3>Current / last session</h3>
+          <div class="row">
+            <a class="btn secondary sm" href="weighing.html">Continue weighing</a>
+            <a class="btn sm" href="report.html">View report</a>
+          </div>
+        </div>
+        <div class="tiles" id="lastTiles"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  requireAuth();
+  renderShell('home', 'Home');
+
+  const h = new Date().getHours();
+  document.getElementById('greet').textContent = (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ', ' + (Store.get('session').user || '');
+  document.getElementById('icWeigh').innerHTML = ICONS.chick;
+  document.getElementById('icGrade').innerHTML = ICONS.grade;
+  document.getElementById('arrow1').innerHTML = ICONS.arrow;
+  document.getElementById('arrow2').innerHTML = ICONS.arrow;
+
+  const flock = Store.get('flock');
+  const weights = Store.get('weights', []);
+  if (!flock) {
+    document.getElementById('lastCard').classList.add('hidden');
+  } else {
+    const s = calcStats(weights.map(w => w.w));
+    document.getElementById('lastTiles').innerHTML = `
+      <div class="tile"><div class="t-label">Farm</div><div class="t-value" style="font-size:1.1rem">${esc(flock.farm)}</div><div class="t-sub">${esc(flock.breed)} · ${esc(flock.age)} wk</div></div>
+      <div class="tile"><div class="t-label">Weighed</div><div class="t-value">${s.n} / ${esc(flock.target)}</div></div>
+      <div class="tile"><div class="t-label">Average</div><div class="t-value">${fmtW(s.avg, true, 1)}</div></div>
+      <div class="tile"><div class="t-label">Standard</div><div class="t-value">${fmtW(+flock.stdWeight)}</div></div>`;
+  }
+</script>
+</body>
+</html>

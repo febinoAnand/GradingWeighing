@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Grading · FlockWeigh</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/view.js"></script>
+</head>
+<body>
+<div class="app">
+  <main class="main">
+    <div class="content">
+      <div class="card placeholder">
+        <div class="ph-ic" id="phIc"></div>
+        <span class="chip warn">Coming soon</span>
+        <h1 style="margin-top: 14px;">Grading for chickens</h1>
+        <p class="muted" style="max-width: 460px; margin: 0 auto 22px;">
+          This section will let you weigh grown chickens and sort them into weight grades
+          (for example Small, Medium and Large). It will be designed after the chick weighing flow is final.
+        </p>
+        <a class="btn" href="menu.html">Back to home</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  requireAuth();
+  renderShell('grading', 'Grading');
+  document.getElementById('phIc').innerHTML = ICONS.grade;
+</script>
+</body>
+</html>

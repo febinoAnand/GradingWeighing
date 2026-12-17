@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Settings · FlockWeigh</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/view.js"></script>
+</head>
+<body>
+<div class="app">
+  <main class="main">
+    <div class="content">
+      <div class="page-head">
+        <div>
+          <h1>Settings</h1>
+          <p class="muted">Account, scale and weighing preferences.</p>
+        </div>
+      </div>
+
+      <div class="settings-grid">
+        <!-- Change password -->
+        <form class="card" id="pwForm" novalidate>
+          <div class="card-head"><h2>Change password</h2><span id="icLock" class="muted"></span></div>
+          <div id="pwMsg" class="alert hidden"></div>
+          <div class="stack">
+            <div class="field">
+              <label for="curPw">Current password</label>
+              <input id="curPw" type="password" class="input" autocomplete="current-password">
+            </div>
+            <div class="field">
+              <label for="newPw">New password</label>
+              <input id="newPw" type="password" class="input" autocomplete="new-password">
+              <div class="hint">At least 4 characters.</div>
+            </div>
+            <div class="field">
+              <label for="confPw">Confirm new password</label>
+              <input id="confPw" type="password" class="input" autocomplete="new-password">
+            </div>
+            <button class="btn block" type="submit">Update password</button>
+          </div>
+        </form>
+
+        <div>
+          <!-- Display view -->
+          <div class="card">
+            <div class="card-head"><h2>Display</h2></div>
+            <div class="setting-row">
+              <div class="sr-text"><b>View mode</b><span>Mobile view keeps the phone layout on any screen.</span></div>
+              <div class="seg" id="viewSeg">
+                <button type="button" data-view="mobile">Mobile</button>
+                <button type="button" data-view="web">Web</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Weighing settings -->
+          <form class="card" id="weighForm">
+            <div class="card-head"><h2>Weighing</h2></div>
+            <div class="setting-row">
+              <div class="sr-text"><b>Auto-add stable time</b><span>Add the weight automatically after it stays stable this long.</span></div>
+              <div class="input-unit"><input id="autoSec" type="number" min="2" max="60" class="input"><span>sec</span></div>
+            </div>
+            <div class="setting-row">
+              <div class="sr-text"><b>Stability tolerance</b><span>Max change allowed for the reading to count as stable.</span></div>
+              <div class="input-unit"><input id="tol" type="number" min="1" max="50" class="input"><span>± g</span></div>
+            </div>
+            <div class="setting-row">
+              <div class="sr-text"><b>Weight unit</b><span>Unit shown on screens and reports.</span></div>
+              <select id="unit" class="input"><option value="g">Grams (g)</option><option value="kg">Kilograms (kg)</option></select>
+            </div>
+            <button class="btn block" type="submit" style="margin-top: 14px;">Save weighing settings</button>
+          </form>
+
+          <!-- Scale -->
+          <div class="card">
+            <div class="card-head"><h2>Bluetooth scale</h2><span id="btState"></span></div>
+            <p class="muted small" id="btInfo"></p>
+            <div class="row">
+              <a class="btn secondary" href="bluetooth.html">Change scale</a>
+              <button class="btn outline-danger" id="disconnectBtn">Disconnect</button>
+            </div>
+          </div>
+
+          <!-- Data -->
+          <div class="card">
+            <div class="card-head"><h2>Data</h2></div>
+            <p class="muted small">Delete the saved flock details and all recorded weights from this device.</p>
+            <button class="btn outline-danger" id="resetBtn">Clear weighing data</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  requireAuth();
+  renderShell('settings', 'Settings');
+  const $ = id => document.getElementById(id);
+  $('icLock').innerHTML = ICONS.lock;
+
+  /* Change password */
+  $('pwForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const msg = $('pwMsg');
+    const show = (text, ok) => { msg.textContent = text; msg.className = 'alert ' + (ok ? 'success' : 'error'); };
+    const cur = $('curPw').value, nw = $('newPw').value, cf = $('confPw').value;
+    if (!cur || !nw || !cf) return show('Please fill in all three fields.');
+    if (cur !== getSettings().password) return show('Current password is incorrect.');
+    if (nw.length < 4) return show('New password must be at least 4 characters.');
+    if (nw !== cf) return show('New password and confirmation do not match.');
+    if (nw === cur) return show('New password must be different from the current one.');
+    saveSettings({ password: nw });
+    e.target.reset();
+    show('Password updated. Use the new password next time you sign in.', true);
+  });
+
+  /* Display view */
+  const viewBtns = document.querySelectorAll('#viewSeg button');
+  const markView = () => viewBtns.forEach(b => b.classList.toggle('active', b.dataset.view === getViewMode()));
+  viewBtns.forEach(b => b.addEventListener('click', () => {
+    setViewMode(b.dataset.view);
+    markView();
+    toast((b.dataset.view === 'mobile' ? 'Mobile' : 'Web') + ' view on', 'success');
+  }));
+  markView();
+
+  /* Weighing settings */
+  const s = getSettings();
+  $('autoSec').value = s.autoSec; $('tol').value = s.tol; $('unit').value = s.unit;
+  $('weighForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const autoSec = Math.min(60, Math.max(2, +$('autoSec').value || 10));
+    const tol = Math.min(50, Math.max(1, +$('tol').value || 2));
+    saveSettings({ autoSec, tol, unit: $('unit').value });
+    $('autoSec').value = autoSec; $('tol').value = tol;
+    toast('Weighing settings saved', 'success');
+  });
+
+  /* Scale */
+  function renderBt() {
+    const bt = Store.get('bt');
+    $('btState').innerHTML = bt ? '<span class="chip ok"><span class="dot"></span>Connected</span>' : '<span class="chip off"><span class="dot"></span>Not connected</span>';
+    $('btInfo').innerHTML = bt ? `<b>${esc(bt.name)}</b> · ${esc(bt.mac)}<br>Connected ${fmtDateTime(bt.at)}` : 'No scale connected.';
+    $('disconnectBtn').disabled = !bt;
+  }
+  $('disconnectBtn').addEventListener('click', () => {
+    Store.del('bt');
+    toast('Scale disconnected');
+    setTimeout(() => location.reload(), 500); // refresh header chip
+  });
+  renderBt();
+
+  /* Data */
+  $('resetBtn').addEventListener('click', () => {
+    if (!confirm('Delete flock details and all recorded weights?')) return;
+    Store.del('flock'); Store.del('weights');
+    toast('Weighing data cleared');
+  });
+</script>
+</body>
+</html>

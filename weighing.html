@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Weighing · FlockWeigh</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/view.js"></script>
+</head>
+<body>
+<div class="app">
+  <main class="main">
+    <div class="content">
+
+      <!-- Flock summary -->
+      <div class="flock-strip" id="flockStrip"></div>
+
+      <div class="weigh-layout">
+
+        <!-- LEFT: live scale -->
+        <section class="card scale-card">
+         <div class="sc-main">
+          <div class="lcd empty" id="lcd">
+            <div class="lcd-top">
+              <span id="lcdDevice">Scale</span>
+              <span id="lcdUnit">g</span>
+            </div>
+            <div class="lcd-value"><span id="lcdValue">0</span><small id="lcdUnitSmall">g</small></div>
+            <div class="lcd-flags">
+              <span id="flagStable">● STABLE</span>
+              <span id="flagMotion">~ MOTION</span>
+              <span id="flagZero">0 ZERO</span>
+            </div>
+          </div>
+
+          <div class="weigh-status" id="status">
+            <div class="status-ic" id="statusIc"></div>
+            <div class="ring hidden" id="ring">
+              <svg viewBox="0 0 60 60"><circle class="ring-bg" cx="30" cy="30" r="26"/><circle class="ring-fg" id="ringFg" cx="30" cy="30" r="26"/></svg>
+              <div class="ring-num" id="ringNum">10</div>
+            </div>
+            <div class="ws-text"><b id="statusTitle">Place a chick on the scale</b><span id="statusSub">Waiting for weight…</span></div>
+          </div>
+
+          <button class="btn block lg" id="addBtn" disabled><span id="addIc"></span> Add weight</button>
+          <p class="small muted" style="text-align:center; margin: 8px 0 0;" id="autoHint">Auto-add after 10 s of stable weight · Press <b>Space</b> to add</p>
+
+         </div>
+         <div class="sc-side">
+          <div class="sc-progress">
+            <div class="progress-label"><span><b id="progCount">0</b> / <span id="progTarget">0</span> birds weighed</span><span id="progPct">0%</span></div>
+            <div class="progress"><div id="progBar" style="width:0%"></div></div>
+          </div>
+
+          <div class="mini-stats">
+            <div><b id="msCount">0</b><span>Count</span></div>
+            <div><b id="msAvg">–</b><span>Avg</span></div>
+            <div><b id="msMin">–</b><span>Min</span></div>
+            <div><b id="msMax">–</b><span>Max</span></div>
+          </div>
+
+          <div class="sim-box">
+            <div class="sim-title">Scale simulator (prototype only)</div>
+            <div class="row">
+              <button class="btn secondary sm grow" id="placeBtn">🐤 Place chick</button>
+              <button class="btn secondary sm grow" id="removeBtn">Remove chick</button>
+            </div>
+          </div>
+         </div>
+        </section>
+
+        <!-- RIGHT: weights table -->
+        <section class="card table-card">
+          <div class="card-head">
+            <h2>Recorded weights</h2>
+            <div class="row">
+              <button class="btn outline-danger sm" id="clearBtn">Clear all</button>
+              <a class="btn sm" href="report.html" id="finishBtn">Finish &amp; view report</a>
+            </div>
+          </div>
+          <div class="grid-table scroll" id="table" style="--cols: 64px minmax(120px,1fr) minmax(110px,1fr) 110px 64px;"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/app.js"></script>
+<script src="js/scale-sim.js"></script>
+<script src="js/weighing.js"></script>
+</body>
+</html>
